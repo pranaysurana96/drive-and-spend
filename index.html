@@ -1,4 +1,9 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Drive & Spend</title>
+<meta name="theme-color" content="#10363e">
+<meta name="description" content="Personal vehicle, fuel, reimbursement and credit card tracker.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
 <style>
 *{box-sizing:border-box}body{--bg:#f2f5f6;--panel:white;--ink:#122832;--sub:#566c76;--line:#e0e8ea;--accent:#007365;--soft:#dbf6ee;--red:#b34027;margin:0;background:var(--bg);color:var(--ink);font:15px/1.42 system-ui,sans-serif;color-scheme:light}
 body.dark{--bg:#0c151d;--panel:#16242e;--ink:#edf7fc;--sub:#a1b6c2;--line:#293c48;--accent:#60e4c4;--soft:#163f3e;--red:#ff987c;color-scheme:dark}
@@ -303,6 +308,12 @@ return a}
 $('restore').onchange=async e=>{let file=e.target.files[0];if(!file)return;e.target.value=''
 try{let data=parseBackup(await file.text());if(confirm('Replace all current data with '+data.rows.length+' backed-up entries? Export your existing JSON first if needed.')){page=0;filter=0;detail=-1;month=current();commit(data,'Backup restored')}}catch{alert('Invalid Drive & Spend backup. Check the file.')}}
 render()
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' })
+      .catch(err => console.warn('Drive & Spend offline setup unavailable:', err));
+  });
+}
 </script></html>
 
 
