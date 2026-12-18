@@ -1,0 +1,308 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Drive & Spend</title>
+<style>
+*{box-sizing:border-box}body{--bg:#f2f5f6;--panel:white;--ink:#122832;--sub:#566c76;--line:#e0e8ea;--accent:#007365;--soft:#dbf6ee;--red:#b34027;margin:0;background:var(--bg);color:var(--ink);font:15px/1.42 system-ui,sans-serif;color-scheme:light}
+body.dark{--bg:#0c151d;--panel:#16242e;--ink:#edf7fc;--sub:#a1b6c2;--line:#293c48;--accent:#60e4c4;--soft:#163f3e;--red:#ff987c;color-scheme:dark}
+main,header,nav{max-width:620px;margin:auto;padding:0 16px}header, .row,nav,.pair{display:flex;align-items:center;justify-content:space-between;gap:8px}header{height:73px;font-size:19px;letter-spacing:-.7px}header b{margin-right:auto}main{padding-bottom:120px}
+button,input,select{font:inherit;color:inherit;border:0;border-radius:13px;min-height:46px;padding:10px;background:var(--panel);cursor:pointer}button{font-weight:650;touch-action:manipulation}button:active{transform:scale(.97)}svg{vertical-align:middle}button svg{display:block;margin:auto}.primary,.logo{background:#52e5bd;color:#063b36}.logo{padding:7px;border-radius:12px}.primary{padding:12px 16px}.soft{color:var(--accent);background:var(--soft)}.danger{color:var(--red)}h1,h2,h3,p{margin:0}h1{font-size:24px;letter-spacing:-.9px}h2{font-size:18px;letter-spacing:-.45px;margin:23px 0 11px}h3{font-size:16px}small,p,label{color:var(--sub);font-size:13px}p{margin:9px 0}section,details{background:var(--panel);padding:16px;border-radius:20px;margin:12px 0;border:1px solid var(--line)}.hero{background:#10363e;color:white;position:relative;overflow:hidden;border:none;padding:18px}.hero small{color:#c6e2e3}.hero>svg{position:absolute;right:0;top:0;height:130px;width:52%}.hero>div{position:relative}.big{font-size:37px;font-weight:750;letter-spacing:-1.6px;line-height:1.3}.big span{font-size:18px}.mint{color:#66ebca}.gold{color:#ffba70}.split{display:flex;gap:16px;font-size:13px;margin:6px 0 18px}.grid,.actions,.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid{border-top:1px solid var(--line);margin-top:13px;padding-top:12px}.hero .grid{border-color:#ffffff26;background:#10363e}.grid b{display:block;font-size:16px;overflow-wrap:anywhere}.actions{grid-template-columns:repeat(5,1fr);gap:4px}.actions button,nav button{background:none;padding:2px;font-size:11px}.actions i,.badge{display:grid;place-items:center;width:48px;height:48px;border-radius:16px;margin:0 auto 6px;background:var(--soft);color:var(--accent)}.actions button:first-child i{background:#52e5bd;color:#063b36}.actions button:nth-child(2) i{background:#ffe7cd;color:#ad5616}.actions button:nth-child(3) i{background:#e4e5ff;color:#5044b9}.actions button:nth-child(4) i{background:#daeaff;color:#2358ac}.badge{margin:0;flex-shrink:0;width:40px;height:40px;border-radius:13px}.grow{flex:1;min-width:0;overflow-wrap:anywhere}.bar{background:var(--line);height:8px;display:flex;border-radius:8px;overflow:hidden;margin:10px 0}.bar i{background:#27c7a4}.bar i+i{background:#ffae60}nav{position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:1px solid var(--line);padding:9px 8px calc(9px + env(safe-area-inset-bottom));z-index:2}nav button{flex:1;color:var(--sub)}nav svg{margin-bottom:4px!important}nav .active{color:var(--accent);background:var(--soft);padding:6px}
+dialog{background:var(--panel);color:inherit;border:none;border-radius:24px 24px 0 0;margin:auto auto 0;width:min(100%,600px);max-width:none;max-height:94dvh;padding:18px 18px 26px}dialog::backdrop{background:#03151fc4}input,select{background:var(--bg);width:100%;min-width:0;font-size:16px;color:var(--ink);margin-top:5px;border:1px solid var(--line)}label{display:block;margin:12px 0;font-weight:600}input[type=checkbox]{width:21px;min-height:21px;vertical-align:middle}form button.primary,.wide{width:100%;margin-top:10px}summary{cursor:pointer;font-weight:650}details{padding:13px}.pair>*{flex:1;min-width:0}.entry{display:flex;text-align:left;width:100%;align-items:center;gap:9px;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0;font-size:14px}.entry small{display:block;font-weight:400}.entry:last-child{border:0}.preview{border-radius:12px;padding:11px;font-size:14px}.tabs{gap:6px;margin:12px 0}.month{font-size:13px;min-height:40px}.pill{color:var(--accent);font-size:12px}.muted{color:var(--sub)}[hidden]{display:none!important}#toast{position:fixed;bottom:95px;left:50%;transform:translateX(-50%);background:#10363e;color:white;padding:10px 18px;border-radius:20px;z-index:5;white-space:nowrap}body:has(dialog[open]){overflow:hidden}
+</style>
+<header><span class="logo"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M2 20 9 4h2L7 20zm20 0L15 4h-2l4 16zM11 20v-5h2v5zm0-8V8h2v4z" fill="currentColor"/></svg></span><b>Drive & Spend</b><button id="theme" aria-label="Switch theme" onclick="toggle()"></button><button id="settings" aria-label="Settings" onclick="setup()"></button></header>
+<main id="app"></main><nav id="nav"></nav><dialog id="sheet"></dialog><div id="toast" hidden></div><input type="file" id="restore" accept=".json,application/json" hidden>
+<script>
+'use strict'
+const $=id=>document.getElementById(id), paths=[
+'M3 10 12 3l9 7v11h-6v-7H9v7H3z',
+'M8 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M5 8h12a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9m6-1a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+'M2 21h14M4 21V4q0-1 1-1h8v18M4 10h9m0 3h3v4a2.5 2.5 0 0 0 5 0V8l-4-4m4 6h-3V6',
+'M2 5h20v14H2zM2 10h20M6 15h3',
+'M4 20V10h3v10zm7 0V4h3v16zm7 0v-7h3v7z',
+'M3 6h18M3 12h18M3 18h18M8 4v4m8 2v4m-6 2v4',
+'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12',
+'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+'M2 5h20v10H2zM2 9h20M9 19l3 3 7-7',
+'M3 11l2-6h14l2 6v8h-3v-2H6v2H3zm0 0h18M6 14h2m8 0h2',
+'M8 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0m14 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0M5 17l5-8 4 8H5m9 0 3-8m2 8L16 5h-3M7 9h5',
+'M12 3v18M3 12h18','M5 5l14 14M19 5 5 19','M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0']
+const icon=n=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[n]}"/></svg>`
+const scene=`<svg viewBox="0 0 220 140" preserveAspectRatio="none"><defs><linearGradient id="fade"><stop stop-color="#10363e"/><stop offset="1" stop-color="#10363e" stop-opacity="0"/></linearGradient></defs><circle cx="158" cy="54" r="29" fill="#ffc582"/><path fill="#397679" d="M0 93 72 47 108 70 135 53 165 72 220 34V140H0"/><path fill="#209586" d="M0 106 90 68 147 91 220 54V140H0"/><path fill="#125656" d="M0 76Q100 125 220 77V140H0"/><path fill="#10363e" d="M0 114Q110 128 220 95V140H0"/><path fill="#a0e8ce" d="M153 87C70 103 224 96 97 140H206C235 99 84 106 153 87"/><path d="M153 87C74 104 232 99 151 140" fill="none" stroke="#146762" stroke-width="2" stroke-dasharray="7 5"/><path fill="#10363e" d="M191 99l11-31 11 31h-9v6h-4v-6M172 98l7-20 7 20"/><path fill="url(#fade)" d="M0 0H100V140H0z"/></svg>`
+const key='driveSpend1', names=['Home','Trips','Fuel','Cards','Reports'], kinds=['Trip','Fuel','Card spend','Bill payment','Reimbursement','Refund','Debit adjustment','Credit adjustment','Fuel correction'], icons=[1,2,3,8,7,7,3,7,2]
+const initial=()=>({version:1,price:113.46,dark:true,v:[['Honda Activa 125','Scooter',50,55,2.07,4],['Bajaj Pulsar NS200','Motorcycle',25,28,4.2,6],['Mahindra XUV 3XO AX5 Petrol MT','Car',11,11,10.32,250]].map(([name,type,lo,hi,cost,rate])=>({name,type,lo,hi,cost,rate,start:0,tank:0,round:40})),c:['HDFC Millennia','HDFC Marriott Bonvoy','Axis Bank Privilege','AU UPI Credit Card'].map((name,i)=>({name,day:[17,17,10,7][i],delay:20})),rows:[],archives:{},last:0})
+let db=initial(),page=0,detail=-1,timer,blocked=false
+try{db=JSON.parse(localStorage.getItem(key))||db}catch{blocked=true}
+const pad=n=>String(n).padStart(2,'0'), iso=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-'),today=()=>iso(new Date()),current=()=>today().slice(0,7),date=s=>new Date(s+'T12:00:00'),fmt=s=>date(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),shift=(s,n)=>{let d=date(s);d.setDate(d.getDate()+n);return iso(d)},next=(m,n=1)=>{let d=date(m+'-01');d.setMonth(d.getMonth()+n);return iso(d).slice(0,7)}
+let month=current()
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;').replaceAll('>','&gt;'),round=x=>Math.sign(x)*Math.round((Math.abs(x)+Number.EPSILON*Math.abs(x))*100)/100,num=x=>round(x).toLocaleString('en-IN',{maximumFractionDigits:2}),rs=x=>'₹'+round(x).toLocaleString('en-IN',{minimumFractionDigits:round(x)%1?2:0,maximumFractionDigits:2}),lit=x=>num(x)+' L',km=x=>num(x)+' km',sum=(a,f)=>a.reduce((s,r)=>s+f(r),0),avg=v=>(v.lo+v.hi)/2,qty=(a,p)=>a/p,range=(l,v)=>num(l*v.lo)+(v.hi!==v.lo?'–'+num(l*v.hi):'')+' km'
+// Old official entries may have no approved distance. Explicit zero is valid.
+function approvedKm(r){return r.approved==null||r.approved===''?r.dist:r.approved}
+function calc(r){
+let trip=r.k===0,fuel=r.k===1,cost=trip?r.dist*r.cost:0,earned=trip&&r.office?(r.i===2?(r.visit?r.rate:0):approvedKm(r)*r.rate):0
+return {cost,earned,used:trip?r.dist/r.mpg:0,bought:fuel?qty(r.a,r.price):0,net:earned-cost,charge:[2,6].includes(r.k)?r.a:[5,7].includes(r.k)?-r.a:0}
+}
+function statement(c,m){return m+'-'+pad(Math.min(c.day,date(shift(next(m)+'-01',-1)).getDate()))}
+const isCard=r=>[2,3,5,6,7].includes(r.k),isFuel=r=>[0,1,8].includes(r.k)
+function mileage(v,i){return v.inventory??(i===0&&v.lo===50&&v.hi===55?54.81:i===1&&v.lo===25&&v.hi===28?27.01:avg(v))}
+function tripMileage(r,v){
+ // Reinterpret only the two legacy default midpoint estimates, without rewriting the row.
+ if(!r.inventoryFixed&&[52.5,26.5][r.i]===r.mpg&&
+    ((r.i===0&&v.lo===50&&v.hi===55)||(r.i===1&&v.lo===25&&v.hi===28)))return [54.81,27.01][r.i]
+ return r.mpg
+}
+function clockValue(r){
+ if(r.time&&/^\d{2}:\d{2}/.test(r.time))return Date.parse(r.d+'T'+r.time)
+ if(r.timestamp!=null)return new Date(r.timestamp).getTime()
+ return NaN
+}
+function inventory(v,i,events){
+let left=v.start,short=0,gaps=[],days=new Map()
+for(let r of events){
+ if(!days.has(r.d))days.set(r.d,[])
+ days.get(r.d).push(r)
+}
+function apply(delta,d){
+ left+=delta
+ if(left< -1e-8){short-=left;gaps.push({d,missing:-left})}
+ left=Math.max(0,left)
+}
+for(let [d,day] of days){
+ let moves=day.filter(r=>r.k!==8)
+ if(moves.every(r=>Number.isFinite(clockValue(r)))){
+ let timed=new Map()
+ for(let r of moves){let t=clockValue(r);timed.set(t,(timed.get(t)||0)+r.bought-r.used)}
+ for(let t of [...timed.keys()].sort((a,b)=>a-b))apply(timed.get(t),d)
+ }else apply(sum(moves,r=>r.bought)-sum(moves,r=>r.used),d)
+ for(let r of day.filter(r=>r.k===8).sort((a,b)=>a.id-b.id)){r.delta=r.a-left;left=r.a}
+}
+return {left,short,gaps,mpg:mileage(v,i)}
+}
+function account(c,a,end){
+const cents=x=>Math.round(x*100),money=x=>x/100
+let items=[],payments=[],statements=[],purchases=0,paid=0,refunds=0,debits=0,credits=0,advance=0,held=0,refundCredit=0
+const balance=()=>sum(items,x=>x.rest)
+function allocate(amount,list){
+ for(let x of list){if(!amount)break;let n=Math.min(x.rest,amount);x.rest-=n;amount-=n}
+ return amount
+}
+let m=end.slice(0,7),last=statement(c,m)<=end?statement(c,m):statement(c,next(m,-1)),up=statement(c,next(last.slice(0,7)))
+function close(st){
+ let amount=balance()
+ statements.push({st,due:shift(st,c.delay),amount:money(amount),credit:money(held+advance+refundCredit)})
+}
+let cut=a.length?statement(c,a[0].d.slice(0,7)):last
+for(let r of a){
+ while(cut<r.d){close(cut);cut=statement(c,next(cut.slice(0,7)))}
+ let n=cents(r.a)
+ if(r.charge>0){
+ if(r.k===2)purchases+=n;else debits+=n
+ let use=Math.min(refundCredit,n);n-=use;refundCredit-=use
+ use=Math.min(advance,n);n-=use;advance-=use
+ items.push({...r,rest:n})
+ }else if(r.k===3){
+ paid+=n
+ let extra=allocate(n,items)
+ if(r.advance)advance+=extra;else held+=extra
+ payments.push({...r,extra:money(extra)})
+ }else{
+ if(r.k===5)refunds+=n;else credits+=n
+ let list=items.slice().reverse()
+ if(r.target)list.sort((x,y)=>Number(y.id===r.target)-Number(x.id===r.target))
+ refundCredit+=allocate(n,list)
+ }
+}
+while(cut<=last){close(cut);cut=statement(c,next(cut.slice(0,7)))}
+let open=items.filter(x=>x.rest).map(x=>({...x,rem:money(x.rest)}))
+let payable=money(sum(open.filter(x=>x.d<=last),x=>x.rest)),unbilled=money(sum(open.filter(x=>x.d>last),x=>x.rest))
+for(let b of statements)b.remaining=money(sum(open.filter(x=>x.d<=b.st),x=>x.rest))
+let due=statements.find(b=>b.remaining>0)?.due||shift(up,c.delay)
+return {purchases:money(purchases),debits:money(debits),refunds:money(refunds),credits:money(credits),paidAll:money(paid),adjusted:money(paid-held-advance),credit:money(held+advance+refundCredit),held:money(held),advance:money(advance),balance:money(balance()),latest:statements.at(-1)?.amount||0,statements,payments,open,payable,unbilled,last,up,due,days:Math.round((date(due)-date(end))/86400000)}
+}
+function report(m,source=db){
+let end=m<current()?shift(next(m)+'-01',-1):m===current()?today():m+'-01'
+let all=source.rows.filter(r=>r.d<=end).map(r=>{
+let mpg=r.mpg
+if(r.k===0)mpg=tripMileage(r,source.v[r.i])
+return {...r,mpg,...calc({...r,mpg})}
+}).sort((a,b)=>a.d.localeCompare(b.d)||a.id-b.id),rows=all.filter(r=>r.d.startsWith(m))
+function stats(a){let official=sum(a,r=>r.office?r.dist:0),personal=sum(a,r=>r.k===0&&!r.office?r.dist:0),cost=sum(a,r=>r.cost),earned=sum(a,r=>r.earned),received=sum(a,r=>r.k===4?r.a:0)
+return {official,personal,total:official+personal,cost,earned,received,net:earned-cost,used:sum(a,r=>r.used),bought:sum(a,r=>r.bought),petrol:sum(a,r=>r.k===1?r.a:0),spend:sum(a,r=>r.charge),paid:sum(a,r=>r.k===3?r.a:0),pocket:sum(a,r=>r.i===2&&r.k===0?Math.max(0,-r.net):0)}}
+let vehicles=source.v.map((v,i)=>({...stats(rows.filter(r=>r.i===i&&isFuel(r))),...inventory(v,i,all.filter(r=>r.i===i&&isFuel(r)))}))
+let cards=source.c.map((c,i)=>{
+let a=all.filter(r=>r.i===i&&isCard(r))
+return {...stats(a.filter(r=>r.d.startsWith(m))),...account(c,a,end)}
+})
+return {...stats(rows),rows:rows.reverse(),vehicles,cards,pending:sum(all,r=>r.earned-(r.k===4?r.a:0)),out:sum(cards,c=>Math.max(0,c.balance))}
+}
+// Preserve superseded statements separately from the recalculated ledger.
+function preserve(data){
+ if(data.rows===db.rows&&data.c===db.c)return data
+ let old=report(current()),fresh=report(current(),data),versions=[...(db.versions||[])]
+ old.cards.forEach((c,i)=>{
+ let byDate=new Map(fresh.cards[i].statements.map(s=>[s.st,s]))
+ for(let b of c.statements){
+ let x=byDate.get(b.st)
+ if((b.amount||b.credit||x)&&(!x||x.amount!==b.amount||x.credit!==b.credit||x.due!==b.due))
+ versions.push({...b,i,saved:today()})
+ }
+ })
+ let priorPayments=[...(db.priorPayments||[])]
+let updated=new Map(data.rows.map(r=>[r.id,r]))
+for(let r of db.rows)if(r.k===3&&JSON.stringify(updated.get(r.id))!==JSON.stringify(r))
+ priorPayments.push({...r,saved:today(),deleted:!updated.has(r.id)})
+return {...data,versions,priorPayments}
+}
+function save(data,restore=false){try{if(!restore)data=preserve(data);if(blocked)throw Error();localStorage.setItem(key,JSON.stringify(data));db=data;return true}catch{alert('Unable to save. Check browser storage and export a backup before leaving.');return false}}
+function commit(data,msg='Saved'){if(!save(data,msg==="Backup restored"))return;$('sheet').close();render();$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,2000)}
+function toggle(){save({...db,dark:!db.dark});render()}
+const grid=(...a)=>'<div class="grid">'+a.map(([l,x])=>`<div><small>${l}</small><b>${x}</b></div>`).join('')+'</div>',btn=(l,f,c='soft')=>`<button class="${c}" onclick="${f}">${l}</button>`,bar=(a,b)=>`<div class="bar"><i style="width:${100*a/(b||1)}%"></i><i style="width:${100*Math.max(0,b-a)/(b||1)}%"></i></div>`,badge=i=>`<span class="badge">${icon(i)}</span>`,heading=(i,t,s)=>`<div class="row">${badge(i)}<div class="grow"><h3>${esc(t)}</h3><small>${s}</small></div></div>`
+function summary(s){return `<section class="hero">${scene}<div><small>Distance travelled</small><div class="big">${num(s.total)} <span>km</span></div><div class="split"><span class="mint">● Official ${num(s.official)}</span><span class="gold">● Personal ${num(s.personal)}</span></div></div>${grid(['Petrol purchased',rs(s.petrol)+' · '+lit(s.bought)],['Fuel used',lit(s.used)],['Card spending',rs(s.spend)],['Travel benefit',rs(s.net)])}</section>`}
+function ledger(s){return '<section>'+heading(7,'Company reimbursement','Pending includes previous months')+grid(['Earned',rs(s.earned)],['Received',rs(s.received)],['Pending',rs(s.pending)],['Running cost',rs(s.cost)],['XUV out of pocket',rs(s.pocket)],['Official surplus',rs(s.earned-sum(s.rows,r=>r.office?r.cost:0))])+'<p>Travel benefit deducts all running costs. Official surplus deducts official costs only.</p></section>'}
+function vehicle(s,i,f=false){let v=db.v[i];return '<section>'+heading(i===2?9:10,v.name,esc(v.type)+' · '+km(s.total))+(s.left<1?'<p class="danger">Low fuel · '+lit(s.left)+' remaining</p>':'')+(s.gaps.length?'<details><summary>Historical fuel discrepancy · '+lit(s.short)+'</summary>'+s.gaps.map(g=>'<p>'+fmt(g.d)+' · '+lit(g.missing)+' unaccounted for</p>').join('')+'</details>':'')
++(f?grid(['Remaining',lit(s.left)],['Fuel value',rs(s.left*db.price)],['Estimated range',km(s.left*s.mpg)],['Used',lit(s.used)],['Purchased',lit(s.bought)],['Petrol spend',rs(s.petrol)]):bar(s.official,s.total)+grid(['Official',km(s.official)],['Personal',km(s.personal)],['Fuel used',lit(s.used)],['Remaining',lit(s.left)],['Range',km(s.left*s.mpg)],['Petrol spend',rs(s.petrol)],['Running cost',rs(s.cost)],[i===2?'Allowances':'Earned',rs(s.earned)],[i===2?'Out of pocket':'Net benefit',rs(i===2?s.pocket:s.net)]))+'</section>'}
+function card(c,i,full=false){
+let prior=(db.priorPayments||[]).filter(p=>p.i===i&&p.d<=(page===4?month+'-31':today()))
+let past=(db.versions||[]).filter(b=>b.i===i&&b.st<=c.last)
+return '<section>'+heading(3,db.c[i].name,'Due '+fmt(c.due)+' · '+(c.days<0?-c.days+' days overdue':c.days===0?'Today':c.days+' days left'))+
+'<h2>Credit card dues</h2>'+grid(['Statement payable',rs(c.payable)],['Total outstanding',rs(c.balance)],['Unbilled purchases',rs(c.unbilled)],['Card credit',rs(c.credit)],['Statement · '+fmt(c.last),rs(c.latest)],['Next statement',fmt(c.up)],['Total purchases',rs(c.purchases)],['Net spend this month',rs(c.spend)],['Payments adjusted',rs(c.adjusted)],['Refunds',rs(c.refunds)],['Credit adjustments',rs(c.credits)],['Debit adjustments',rs(c.debits)])+
+(c.held?'<p>Unapplied payment credit '+rs(c.held)+'. Edit the payment to authorize use on later purchases.</p>':'')+
+(c.advance?'<p>Available advance '+rs(c.advance)+'</p>':'')+
+'<details><summary>Statement history</summary><p>Closing balances include prior unpaid amounts. Do not add statements together.</p>'+c.statements.slice().reverse().map(b=>'<p>'+fmt(b.st)+' · '+rs(b.amount)+' · Due '+fmt(b.due)+' · Remaining '+rs(b.remaining)+' · Credit '+rs(b.credit)+'</p>').join('')+
+(past.length?'<h3>Prior versions</h3>'+past.map(b=>'<p>'+fmt(b.st)+' · '+rs(b.amount)+' · Credit '+rs(b.credit)+' · Due '+fmt(b.due)+' · Revised '+fmt(b.saved)+'</p>').join(''):'')+'</details>'+
+(full?'<details open><summary>Open purchases</summary>'+historyList(c.open,true)+'</details>':'')+
+'<h2>Payments made</h2>'+grid(['This month',rs(c.paid)],['Overall',rs(c.paidAll)])+'<details '+(full?'open':'')+'><summary>Payment history ('+c.payments.length+')</summary>'+historyList(c.payments)+(prior.length?'<h3>Prior payment versions · excluded from totals</h3>'+prior.map(p=>'<p>'+fmt(p.d)+' · '+rs(p.a)+' · '+esc(p.source||'')+' '+esc(p.note||'')+' · '+(p.deleted?'Deleted ':'Edited ')+fmt(p.saved)+'</p>').join(''):'')+'</details>'+
+(full||page===4?'':btn('View card →','go(3,'+i+')','wide soft'))+'</section>'
+}
+function historyList(rows,open=false){return rows.map(r=>`<button class="entry" onclick="edit(${r.id})">${badge(icons[r.k])}<span class="grow">${r.k===0?(r.office?'Official':'Personal')+(r.visit?' · Factory':''):kinds[r.k]} ${r.k===4?'':'· '+esc((isFuel(r)?db.v:db.c)[r.i].name)}<small>${fmt(r.d)} ${esc(r.note||'')} ${esc(r.source||'')}</small>${r.office?'<small>'+(r.i===2?esc(r.visit||'No visit'):'Company-Approved KM · '+km(approvedKm(r)))+' · Earned '+rs(r.earned)+'</small>':''}</span><span>${r.k===0?km(r.dist):r.k===8?lit(r.a):rs(open?r.rem:r.a)}<small>${r.k===0?rs(r.cost):r.k===1?lit(r.bought):r.k===8?'Δ '+lit(r.delta):r.k===3&&r.extra?(r.advance?'Advance ':'Held ')+rs(r.extra):r.k===3&&r.advance?'Advance enabled':''}</small></span>›</button>`).join('')||'<p>No entries yet.</p>'}
+function go(p,d=-1){page=p;detail=d;render();scrollTo(0,0)}
+let filter=0
+function render(){
+document.body.classList.toggle('dark',db.dark);$('theme').innerHTML=icon(db.dark?13:6);$('settings').innerHTML=icon(5)
+$('nav').innerHTML=names.map((n,i)=>btn(icon(i)+n,'go('+i+')',page===i?'active':'')).join('')
+let m=page===4?month:current(),s=report(m),rows=s.rows
+let h='<div class="row"><h1>'+['Overview','Trips','Fuel','Cards','Reports'][page]+'</h1>'+btn(date(m+'-01').toLocaleDateString('en-GB',{month:'long',year:'numeric'})+' ⌄','pickMonth()','month')+'</div>'
+const vehicles=()=>s.vehicles.map((v,i)=>vehicle(v,i,page===2)).join(''),cards=()=>s.cards.map((c,i)=>card(c,i)).join(''),actions=a=>'<div class="tabs">'+a.map((k,j)=>btn('+ '+kinds[k],'edit(null,'+k+')',j?'soft':'primary')).join('')+'</div>'
+if(!page)h+=summary(s)+'<h2>Quick actions</h2><div class="actions">'+['Add trip','Add fuel','Card spend','Pay bill','Reimburse'].map((n,i)=>btn('<i>'+icon(icons[i])+'</i>'+n,'edit(null,'+i+')','')).join('')+'</div>'+ledger(s)+'<h2>Vehicles</h2>'+vehicles()+'<h2>Credit cards</h2><section>'+grid(['Total outstanding',rs(s.out)],['Paid this month',rs(s.paid)])+'</section>'+cards()
+if(page===1){h+=actions([0,4])+ledger(s);rows=rows.filter(r=>[0,4].includes(r.k))}
+if(page===2){h+='<p>Petrol · '+rs(db.price)+'/L</p><div class="tabs">'+btn('+ Add fuel','edit(null,1)','primary')+btn('Range calculator','calculator()')+'</div>'+btn('Correct fuel remaining','correction()','wide soft')+btn('Set opening fuel levels','opening()','wide soft')+vehicles();rows=rows.filter(r=>r.k===1||r.k===8)}
+if(page===3){h+=(detail>=0?btn('‹ All cards','go(3)'):'<section>'+heading(3,'All cards','Current balances')+grid(['Net spending',rs(s.spend)],['Outstanding',rs(s.out)],['Payments',rs(s.paid)])+'</section>')+actions([2,3,5,6,7])+(detail>=0?card(s.cards[detail],detail,true):cards());rows=rows.filter(r=>isCard(r)&&r.k!==3&&(detail<0||r.i===detail))}
+if(page===4){h+='<div class="row">'+btn('‹ Previous',"change(-1)")+(m<next(current())?btn('Next ›','change(1)'):'')+'</div>'+(m>current()?'<p>Upcoming month · opening balances</p>':'')+summary(s)+'<div class="tabs">'+btn('Export CSV','csv()')+btn('JSON backup','backup()')+'</div>'+ (m<=current()?btn('Close month & reset','closeMonth()','wide primary'):'')+archiveButtons()+ledger(s)+'<h2>Distance by vehicle</h2><section>'+s.vehicles.map((v,i)=>esc(db.v[i].name)+' · '+km(v.total)+bar(v.total,s.total)).join('')+'</section>'+vehicles()+'<h2>Card spending</h2><section>'+s.cards.map((v,i)=>esc(db.c[i].name)+' · '+rs(v.spend)+bar(Math.max(0,v.spend),sum(s.cards,c=>Math.max(0,c.spend)))).join('')+'</section>'+cards()}
+if(page===4){
+let picker=select('scope','Report filter',['All vehicles & cards',...db.v,...db.c],filter).replace('<select ','<select onchange="filter=+this.value;render()" ')
+if(filter){
+let v=filter<=3,i=v?filter-1:filter-4
+rows=rows.filter(r=>r.i===i&&(v?isFuel(r):isCard(r)))
+h=h.slice(0,h.indexOf('<section class="hero">'))+picker+(v?vehicle(s.vehicles[i],i)+vehicle(s.vehicles[i],i,true):card(s.cards[i],i,true))+btn('Export filtered CSV','csv()','wide soft')
+}else h=h.replace('<section class="hero">',picker+'<section class="hero">')
+}
+$('app').innerHTML=(blocked?'<p class="danger">Storage unavailable. Entries cannot be saved.</p>':'')+h+'<h2>Transaction history</h2><section>'+historyList(rows)+'</section>'
+}
+function modal(title,html,submit,label='Save'){
+let d=$('sheet');d.innerHTML='<div class="row"><h1>'+title+'</h1>'+btn(icon(12),"$(&quot;sheet&quot;).close()",'')+'</div>'+(submit?'<form id="form">'+html+'<button class="primary">'+label+'</button></form>':html)
+if(submit)$('form').onsubmit=e=>{e.preventDefault();submit(Object.fromEntries(new FormData(e.target)))}
+if(!d.open)d.showModal();d.scrollTop=0
+}
+const field=(n,l,v='',t='number',req=true,attrs='')=>`<label>${l}<input id="${n}" name="${n}" type="${t}" value="${esc(v)}" ${req?'required':''} ${t==='number'?'inputmode="decimal" min="0" step="0.01" max="999999999"':''} ${attrs}></label>`,txt=(n,l,v='',req=false)=>field(n,l,v,'text',req,'maxlength="160"'),pair=(a,b)=>'<div class="pair">'+a+b+'</div>',select=(n,l,a,i)=>`<label>${l}<select id="${n}" name="${n}">${a.map((x,j)=>'<option value="'+j+'" '+(i==j?'selected':'')+'>'+esc(x.name||x)+'</option>').join('')}</select></label>`
+function correction(r={}){
+modal('Correct fuel remaining',select('veh','Vehicle',db.v,r.i??db.last)+field('amount','Corrected litres',r.a)+field('day','Adjustment date',r.d||today(),'date',true,'max="'+today()+'"')+txt('reason','Reason (optional)',r.note)+'<p>Sets the closing level after all activity on this date. Earlier discrepancies stay visible.</p>'+(r.id?'<button type="button" class="danger wide" onclick="removeRow('+r.id+')">Delete correction</button>':''),a=>{
+let entry={k:8,id:r.id??Math.max(Date.now(),...db.rows.map(t=>t.id+1)),i:+a.veh,d:a.day,a:+a.amount,note:a.reason}
+commit({...db,rows:r.id?db.rows.map(t=>t.id===r.id?entry:t):[...db.rows,entry]})
+})
+}
+function edit(id,k){
+let existing=db.rows.find(x=>x.id===id)
+if(existing?.k===8)return correction(existing)
+let r=db.rows.find(x=>x.id===id)||{};k=r.k??k
+let trip=k===0,v=k<2,i=r.i??(v?db.last:Math.max(0,detail)),d=r.d||today()
+let html=(k===4?'':select('i',v?'Vehicle':'Card',v?db.v:db.c,i))+pair(field(trip?'dist':'a',trip?'Actual KM Driven':'Amount (₹)',trip?r.dist:r.a),field('d','Date',d,'date',true,'max="'+today()+'"'))
+if(trip)html+=select('office','Journey',['Official','Personal'],r.office===false?1:0)+'<div id="factory"><label><input type="checkbox" id="visit" '+(r.visit?'checked':'')+'> Eligible factory visit</label><div id="ref">'+txt('reference','Visit ID · use a unique ID for another visit',r.visit||'')+'</div></div><div id="approve">'+field('approved','Company-Approved KM',r.office&&r.i!==2?approvedKm(r):'','number',false,'placeholder="Blank uses actual km"')+'</div>'
+if(k===3)html+=txt('source','Payment source',r.source,true)+'<label><input id="advance" type="checkbox" '+(r.advance?'checked':'')+'> Apply excess as advance credit to future purchases</label>'
+if(k===5||k===7)html+='<label>Apply credit to<select id="target"></select></label>'
+if(v)html+='<details '+(r.time?'open':'')+'><summary>Transaction time (optional)</summary>'+field('when','Actual time',r.time||'','time',false)+'<p>If any time is missing, all trips and refills that day are netted together.</p></details>'
+html+='<div class="preview soft" id="preview"></div>'+(k===1?field('odo','Odometer (optional)',r.odo,'number',false):'')+txt('note','Notes (optional)',r.note)+(id?'<button type="button" class="danger wide" onclick="removeRow('+id+')">Delete entry</button>':'')
+function read(){
+let j=+$('i')?.value||0,x={k,i:j,d:$('d').value,note:$('note').value.trim()},z=r.i===j?r:null,w=db.v[j]
+if(trip){let office=$('office').value==='0',dist=+$('dist').value
+Object.assign(x,{office,dist,approved:office&&j!==2?($('approved').value===''?dist:+$('approved').value):0,visit:j===2&&office&&$('visit').checked?$('reference').value.trim()||x.d+'-1':'',cost:z?.cost??w.cost,rate:z?.rate??w.rate,mpg:z?tripMileage(z,w):mileage(w,j),inventoryFixed:true})}
+else{x.a=+$('a').value;if(k===1)Object.assign(x,{price:r.price??db.price,odo:$('odo').value});if(k===3)x.source=$('source').value.trim()}
+if(v){if($('when').value)x.time=$('when').value;else if(r.timestamp)x.timestamp=r.timestamp}
+if(k===3)x.advance=$('advance').checked
+if(k===5||k===7)x.target=+$('target').value||0
+return x}
+function update(){
+if(k===5||k===7){
+let t=$('target'),chosen=+(t.value||r.target||0)
+t.innerHTML='<option value="0">Newest open purchase first</option>'+db.rows.filter(y=>[2,6].includes(y.k)&&y.i===+$('i').value&&y.d<=$('d').value&&(y.d!==$('d').value||!id||y.id<id)).sort((a,b)=>b.d.localeCompare(a.d)||b.id-a.id).map(y=>'<option value="'+y.id+'" '+(chosen===y.id?'selected':'')+'>'+fmt(y.d)+' · '+rs(y.a)+' '+esc(y.note)+'</option>').join('')
+}
+let x=read(),c=calc(x)
+if(trip){$('approved').disabled=x.i===2||!x.office;$('factory').hidden=x.i!==2||!x.office;$('ref').hidden=!$('visit').checked;$('reference').placeholder=x.d+'-1';$('approve').hidden=x.i===2||!x.office}
+if(trip){
+$('preview').innerHTML=[['Actual running cost',rs(c.cost)],['Company reimbursement',rs(c.earned)],['Net estimated travel surplus',rs(c.net)],['Fuel used',lit(c.used)]].map(([label,value])=>'<div class="row"><span>'+label+'</span><b>'+value+'</b></div>').join('')
+return
+}
+$('preview').textContent=k===1?lit(c.bought)+' at '+rs(x.price)+'/L':k===3?'Reduces outstanding without adding spending.':k===4?'Reduces pending reimbursement.':[5,7].includes(k)?'Reduces spending and outstanding.':'Adds to spending and outstanding.'
+}
+modal((id?'Edit ':'Add ')+kinds[k].toLowerCase(),html,()=>{
+let x=read()
+if(!(trip?x.dist:x.a))return alert('Enter a positive value.')
+
+if(x.visit&&db.rows.some(t=>t.id!==id&&t.visit?.toLowerCase()===x.visit.toLowerCase()))return alert('This visit already has an allowance. Use a different ID only for a separate visit.')
+if(k===3&&!x.source)return alert('Enter the payment source.')
+x.id=id??Math.max(Date.now(),...db.rows.map(t=>t.id+1))
+let rows=id?db.rows.map(t=>t.id===id?x:t):[...db.rows,x]
+if(id&&k===3&&!confirm('Update this payment and recalculate balances? The previous version will stay in payment history.'))return
+if(page===4)month=x.d.slice(0,7)
+commit({...db,last:v?x.i:db.last,rows},'Entry saved')
+
+},id?'Save changes':'Save '+kinds[k].toLowerCase())
+$('form').oninput=update
+if(trip)$('visit').onchange=()=>{if($('visit').checked&&!$('dist').value)$('dist').value=db.v[2].round;update()}
+update();$(trip?'dist':'a').focus()
+}
+function removeRow(id){if(confirm('Delete this entry and recalculate all balances?'))commit({...db,rows:db.rows.filter(r=>r.id!==id)},'Deleted')}
+function calculator(){modal('Range calculator',select('i','Vehicle',db.v,db.last)+pair(field('amount','Petrol (₹)',361),field('plan','Planned km',0))+'<div class="preview soft" id="result"></div><p>Purchase only. Existing fuel is excluded.</p>')
+let update=()=>{let v=db.v[+$('i').value],l=qty(+$('amount').value,db.price),rem=m=>l-(+$('plan').value/m)
+$('result').innerHTML=lit(l)+' · '+range(l,v)+'<br>After journey · '+lit(Math.max(0,rem(v.lo)))+(v.hi!==v.lo?' – '+lit(Math.max(0,rem(v.hi))):'')+(rem(v.lo)<0?'<br>Possible shortfall · '+lit(-rem(v.lo)):'')}
+$('sheet').querySelectorAll('input,select').forEach(el=>el.oninput=update);update()}
+function opening(){modal('Opening fuel','<p>Set fuel before the first logged trip or purchase. Changing it recalculates all months. For a gauge estimate, enter tank capacity and percentage.</p>'+db.v.map((v,i)=>'<h3>'+esc(v.name)+'</h3>'+pair(select('u'+i,'Unit',['Litres','Gauge %'],0),field('l'+i,'Opening amount',round(v.start)))+field('t'+i,'Tank capacity (L)',v.tank)).join(''),a=>{
+let v=db.v.map((w,i)=>{let tank=+a['t'+i],n=+a['l'+i];return {...w,tank,start:+a['u'+i]?(!tank||n>100?-1:tank*n/100):n===round(w.start)?w.start:n}})
+if(v.some(w=>w.start<0||w.tank&&w.start>w.tank))return alert('Check tank capacity and gauge percentage.')
+commit({...db,v})})}
+function setup(){modal('Settings',btn('Petrol · '+rs(db.price)+'/L','priceEdit()','wide soft')+btn('Opening fuel levels','opening()','wide soft')+'<h2>Vehicles</h2>'+db.v.map((v,i)=>btn(esc(v.name)+' ›','config('+i+',true)','entry')).join('')+'<h2>Billing cycles</h2>'+db.c.map((c,i)=>btn(esc(c.name)+' · Day '+c.day+' ›','config('+i+',false)','entry')).join('')+'<h2>Data & recovery</h2><p>Data stays in this browser. Clearing storage, moving the file or changing its origin can hide or erase records. Export regular JSON backups.</p>'+btn('Export JSON backup','backup()','wide soft')+btn('Restore JSON',"$(&quot;restore&quot;).click()",'wide soft')+btn('How to use','guide()','wide soft'))}
+function priceEdit(){modal('Petrol rate',field('price','₹ per litre',db.price)+'<p>Applies to new purchases and inventory values. Running costs are edited separately under Vehicles.</p>',a=>{if(+a.price)commit({...db,price:+a.price});else alert('Enter a positive price.')})}
+function config(i,v){let key=v?'v':'c',w=db[key][i]
+modal(v?'Vehicle':'Billing cycle',txt('name','Name',w.name,true)+(v?txt('type','Type',w.type,true)+(i===2?field('lo','Mileage (km/L)',w.lo):pair(field('lo','Low km/L',w.lo),field('hi','High km/L',w.hi)))+(i===2?'':field('inventory','Fuel inventory mileage (km/L)',mileage(w,i)))+pair(field('cost','Cost ₹/km',w.cost),field('rate',i===2?'₹ per visit':'Official ₹/km',w.rate))+(i===2?field('round','Round trip (km)',w.round)+btn('Use petrol rate ÷ mileage',"$(&quot;cost&quot;).value=round(db.price/+$(&quot;lo&quot;).value)"):'')+'<p>New trips use the inventory mileage. Low and high estimates are for the range calculator. Existing trips retain their original rates.</p>':pair(field('day','Statement day',w.day),field('delay','Days until due',w.delay))+'<p>Changes recalculate all cycles. Statement day includes that day’s purchases. Short months use the last day.</p>'),a=>{
+let x={...w};for(let n in a)x[n]=['name','type'].includes(n)?a[n].trim():+a[n]
+if(v&&i===2)x.inventory=x.hi=x.lo
+if(!x.name||(v?(!x.type||!x.inventory||!x.lo||x.lo>x.hi||!x.round):(!Number.isInteger(x.day)||!Number.isInteger(x.delay)||x.day<1||x.day>31||x.delay>365)))return alert('Check values. Use valid mileage or a statement day from 1–31 and 0–365 whole days.')
+commit({...db,[key]:db[key].map((t,j)=>j===i?x:t)})})
+$('form').querySelectorAll('.soft').forEach(b=>b.type='button')}
+function guide(){modal('How to use','<p>Open the saved index.html in Android Chrome. Keep the same file location and browser profile. Set opening fuel in Fuel.</p><p>Home → Add trip. Choose a vehicle, enter actual km and select Official or Personal. For official two-wheeler trips, enter Company-Approved KM separately or leave it blank to use actual km. Fuel and running cost always use actual km. For a factory visit, use one unique reference per visit.</p><p>Add fuel with the amount paid. Set the petrol rate in Settings before buying.</p><p>Card spend records a purchase. Pay bill records a settlement with a payment source. Payments apply to the oldest open purchases. Only marked advances carry excess into future purchases. Refunds target the selected purchase first, then newest open charges. Unused refunds become credit. Log a fuel purchase on Cards too if charged there. Fuel and card totals are separate.</p><p>Record reimbursements in Trips. Tap any history row to edit or delete.</p><p>Reports → Close month & reset. Export CSV, back up and confirm. Monthly views follow calendar dates. Archived CSV snapshots stay unchanged after edits.</p><p>Settings → Export JSON regularly. Restore JSON replaces current data after confirmation.</p>')}
+function change(n){month=next(month,n);go(4)}
+function pickMonth(){modal('Monthly report',field('pick','Month',page===4?month:current(),'month',true,'max="'+next(current())+'"'),a=>{month=a.pick;$('sheet').close();go(4)},'View report')}
+function download(name,data,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+function backup(){download('Drive-Spend-'+today()+'.json',JSON.stringify(db),'application/json')}
+function csvText(m,scope=0){let s=report(m),a=[['Drive & Spend',m],['Official km','Personal km','Total km','Petrol INR','Purchased L','Used L','Cost','Earned','Received','Pending to date','Net','Card spend','Paid','Outstanding','XUV pocket'],[s.official,s.personal,s.total,s.petrol,s.bought,s.used,s.cost,s.earned,s.received,s.pending,s.net,s.spend,s.paid,s.out,s.pocket],[],['Vehicle','Official km','Personal km','Km','Petrol','Purchased L','Used L','Remaining L','Cost','Earned','Net','Unaccounted L','Estimated range km'],...s.vehicles.map((v,i)=>[db.v[i].name,v.official,v.personal,v.total,v.petrol,v.bought,v.used,v.left,v.cost,v.earned,v.net,v.short,v.left*v.mpg]),[],['Card','Spend','Paid','Balance','Statement','Billed unpaid','Due','Unbilled','Card credit','Total purchases','Refunds','Credit adjustments','Adjusted payments','Overall payments','Next statement'],...s.cards.map((c,i)=>[db.c[i].name,c.spend,c.paid,c.balance,c.latest,c.payable,c.due,c.unbilled,c.credit,c.purchases,c.refunds,c.credits,c.adjusted,c.paidAll,c.up]),[],['Date','Type','Vehicle or card','Amount','Purpose','Actual KM Driven','Company-Approved KM','Visit','Cost','Earned','Used L','Bought L','Petrol rate','Odometer','Source','Notes','km/L','Cost/km','Company rate','Closing L correction','Change L','Time','Advance','Refund target'],...s.rows.map(r=>[r.d,kinds[r.k],r.k===4?'':(isFuel(r)?db.v:db.c)[r.i].name,r.k===8?'':r.a,r.k===0?r.office?'Official':'Personal':'',r.dist,r.office&&r.i!==2?approvedKm(r):"",r.visit,r.cost,r.earned,r.used,r.bought,r.price,r.odo,r.source,r.note,r.mpg,r.cost===undefined?'':db.rows.find(t=>t.id===r.id).cost,r.rate,r.k===8?r.a:'',r.delta,r.time,r.advance,r.target])]
+if(scope){
+let v=scope<=3,i=v?scope-1:scope-4
+a=[a[0],a[v?4:9],a[v?5+i:10+i],[],a[15],...a.slice(16).filter((x,j)=>s.rows[j].i===i&&(v?isFuel(s.rows[j]):isCard(s.rows[j])))]
+}
+return '\uFEFF'+a.map(row=>row.map(x=>'"'+(typeof x==='number'?round(x):String(x??'').replace(/^([\s]*[=+@-])/,"'$1").replaceAll('"','""'))+'"').join(',')).join('\r\n')}
+function csv(m=month,arch=false){download('Drive-Spend-'+m+'.csv',arch?db.archives[m]:csvText(m,page===4?filter:0),'text/csv;charset=utf-8')}
+function archiveButtons(){return Object.keys(db.archives).length?'<details><summary>Archived reports</summary>'+Object.keys(db.archives).sort().reverse().map(m=>btn(m+' CSV',"csv('"+m+"',true)",'wide soft')).join('')+'</details>':''}
+function closeMonth(){let s=report(month);modal('Close '+month,summary(s)+ledger(s)+'<p>Outstanding cards · '+rs(s.out)+'</p><p>Exports a CSV snapshot and opens the next calendar month. Fuel, unpaid balances and settings carry forward. Records remain editable. Home always shows the current calendar month.</p>'+btn('Back up JSON first','backup()','wide soft')+btn('Export CSV & close month','finishMonth()','wide primary'))}
+function finishMonth(){if(!confirm('Archive '+month+' and open the next month? '+(db.archives[month]?'This replaces its previous archive.':'')))return
+let m=month,data=csvText(m);csv();month=next(m);commit({...db,archives:{...db.archives,[m]:data}},'Month archived');scrollTo(0,0)}
+function parseBackup(raw){
+let a=JSON.parse(raw),n=x=>Number.isFinite(x)&&x>=0&&x<=1e10,str=x=>typeof x==='string',idx=(x,l)=>Number.isInteger(x)&&x>=0&&x<l,ids=new Set(),visits=new Set()
+if(a.version!==1||!n(a.price)||!a.price||!idx(a.last,3)||typeof a.dark!=='boolean'||a.v.length!==3||a.c.length!==4||!a.v.every(v=>str(v.name)&&str(v.type)&&[v.lo,v.hi,v.cost,v.rate,v.start,v.tank,v.round].every(n)&&v.lo&&v.hi>=v.lo)||!a.c.every(c=>str(c.name)&&idx(c.day,32)&&c.day&&idx(c.delay,366))||!Array.isArray(a.rows)||!Object.entries(a.archives).every(([k,v])=>/^\d{4}-(0[1-9]|1[012])$/.test(k)&&str(v)))throw Error()
+for(let r of a.rows){
+if(!Number.isSafeInteger(r.id)||ids.has(r.id)||!idx(r.k,9)||!idx(r.i,isFuel(r)?3:4)||!/^\d{4}-\d\d-\d\d$/.test(r.d)||iso(date(r.d))!==r.d||!str(r.note)||(r.k===0?(![r.dist,r.cost,r.rate,approvedKm(r),r.mpg].every(n)||!r.dist||!r.mpg||!str(r.visit)||typeof r.office!=='boolean'||r.visit&&(!r.office||r.i!==2||visits.has(r.visit.toLowerCase()))):(!n(r.a)||(!r.a&&r.k!==8)||r.k===1&&(!n(r.price)||!r.price))))throw Error()
+ids.add(r.id);if(r.k===0&&r.visit)visits.add(r.visit.toLowerCase())
+}
+if(a.priorPayments!=null&&(!Array.isArray(a.priorPayments)||a.priorPayments.some(p=>!idx(p.i,4)||!n(p.a)||![p.d,p.saved].every(t=>str(t)&&iso(date(t))===t))))throw Error()
+if(a.v.some(v=>v.inventory!=null&&(!n(v.inventory)||!v.inventory))||a.rows.some(r=>r.advance!=null&&typeof r.advance!=='boolean')||a.versions!=null&&(!Array.isArray(a.versions)||a.versions.some(b=>!idx(b.i,4)||!n(b.amount)||!n(b.credit)||![b.st,b.due,b.saved].every(t=>str(t)&&iso(date(t))===t))))throw Error()
+return a}
+$('restore').onchange=async e=>{let file=e.target.files[0];if(!file)return;e.target.value=''
+try{let data=parseBackup(await file.text());if(confirm('Replace all current data with '+data.rows.length+' backed-up entries? Export your existing JSON first if needed.')){page=0;filter=0;detail=-1;month=current();commit(data,'Backup restored')}}catch{alert('Invalid Drive & Spend backup. Check the file.')}}
+render()
+</script></html>
+
+
