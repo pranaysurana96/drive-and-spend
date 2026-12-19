@@ -31,9 +31,11 @@ const $=id=>document.getElementById(id), paths=[
 const icon=n=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[n]}"/></svg>`
 const scene=`<svg viewBox="0 0 220 140" preserveAspectRatio="none"><defs><linearGradient id="fade"><stop stop-color="#10363e"/><stop offset="1" stop-color="#10363e" stop-opacity="0"/></linearGradient></defs><circle cx="158" cy="54" r="29" fill="#ffc582"/><path fill="#397679" d="M0 93 72 47 108 70 135 53 165 72 220 34V140H0"/><path fill="#209586" d="M0 106 90 68 147 91 220 54V140H0"/><path fill="#125656" d="M0 76Q100 125 220 77V140H0"/><path fill="#10363e" d="M0 114Q110 128 220 95V140H0"/><path fill="#a0e8ce" d="M153 87C70 103 224 96 97 140H206C235 99 84 106 153 87"/><path d="M153 87C74 104 232 99 151 140" fill="none" stroke="#146762" stroke-width="2" stroke-dasharray="7 5"/><path fill="#10363e" d="M191 99l11-31 11 31h-9v6h-4v-6M172 98l7-20 7 20"/><path fill="url(#fade)" d="M0 0H100V140H0z"/></svg>`
 const key='driveSpend1', names=['Home','Trips','Fuel','Cards','Reports'], kinds=['Trip','Fuel','Card spend','Bill payment','Reimbursement','Refund','Debit adjustment','Credit adjustment','Fuel correction'], icons=[1,2,3,8,7,7,3,7,2]
-const initial=()=>({version:1,price:113.46,dark:true,v:[['Honda Activa 125','Scooter',50,55,2.07,4],['Bajaj Pulsar NS200','Motorcycle',25,28,4.2,6],['Mahindra XUV 3XO AX5 Petrol MT','Car',11,11,10.32,250]].map(([name,type,lo,hi,cost,rate])=>({name,type,lo,hi,cost,rate,start:0,tank:0,round:40})),c:['HDFC Millennia','HDFC Marriott Bonvoy','Axis Bank Privilege','AU UPI Credit Card'].map((name,i)=>({name,day:[17,17,10,7][i],delay:20})),rows:[],archives:{},last:0})
+const initial=()=>({version:1,price:113.46,dark:true,v:[['Honda Activa 125','Scooter',50,55,2.07,4],['Bajaj Pulsar NS200','Motorcycle',25,28,4.2,6],['Mahindra XUV 3XO AX5 Petrol MT','Car',11,11,10.32,250]].map(([name,type,lo,hi,cost,rate])=>({name,type,lo,hi,cost,rate,start:0,tank:[5.3,13,42][['Honda Activa 125','Bajaj Pulsar NS200','Mahindra XUV 3XO AX5 Petrol MT'].indexOf(name)]||0,round:40})),c:['HDFC Millennia','HDFC Marriott Bonvoy','Axis Bank Privilege','AU UPI Credit Card'].map((name,i)=>({name,day:[17,17,10,7][i],delay:20})),rows:[],archives:{},last:0})
 let db=initial(),page=0,detail=-1,timer,blocked=false
 try{db=JSON.parse(localStorage.getItem(key))||db}catch{blocked=true}
+// Add tank capacities to older saved data without changing existing fuel balances.
+db.v.forEach((v,i)=>{if(!v.tank)v.tank=[5.3,13,42][i];if(i===1&&v.name==='Bajaj Pulsar NS200'&&v.tank===12)v.tank=13})
 const pad=n=>String(n).padStart(2,'0'), iso=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-'),today=()=>iso(new Date()),current=()=>today().slice(0,7),date=s=>new Date(s+'T12:00:00'),fmt=s=>date(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),shift=(s,n)=>{let d=date(s);d.setDate(d.getDate()+n);return iso(d)},next=(m,n=1)=>{let d=date(m+'-01');d.setMonth(d.getMonth()+n);return iso(d).slice(0,7)}
 let month=current()
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;').replaceAll('>','&gt;'),round=x=>Math.sign(x)*Math.round((Math.abs(x)+Number.EPSILON*Math.abs(x))*100)/100,num=x=>round(x).toLocaleString('en-IN',{maximumFractionDigits:2}),rs=x=>'₹'+round(x).toLocaleString('en-IN',{minimumFractionDigits:round(x)%1?2:0,maximumFractionDigits:2}),lit=x=>num(x)+' L',km=x=>num(x)+' km',sum=(a,f)=>a.reduce((s,r)=>s+f(r),0),avg=v=>(v.lo+v.hi)/2,qty=(a,p)=>a/p,range=(l,v)=>num(l*v.lo)+(v.hi!==v.lo?'–'+num(l*v.hi):'')+' km'
@@ -58,26 +60,25 @@ function clockValue(r){
  return NaN
 }
 function inventory(v,i,events){
-let left=v.start,short=0,gaps=[],days=new Map()
-for(let r of events){
- if(!days.has(r.d))days.set(r.d,[])
- days.get(r.d).push(r)
-}
-function apply(delta,d){
- left+=delta
- if(left< -1e-8){short-=left;gaps.push({d,missing:-left})}
- left=Math.max(0,left)
-}
-for(let [d,day] of days){
- let moves=day.filter(r=>r.k!==8)
- if(moves.every(r=>Number.isFinite(clockValue(r)))){
- let timed=new Map()
- for(let r of moves){let t=clockValue(r);timed.set(t,(timed.get(t)||0)+r.bought-r.used)}
- for(let t of [...timed.keys()].sort((a,b)=>a-b))apply(timed.get(t),d)
- }else apply(sum(moves,r=>r.bought)-sum(moves,r=>r.used),d)
- for(let r of day.filter(r=>r.k===8).sort((a,b)=>a.id-b.id)){r.delta=r.a-left;left=r.a}
-}
-return {left,short,gaps,mpg:mileage(v,i)}
+ let left=v.start,short=0,gaps=[],days=new Map(),calibrations=[]
+ for(let r of events){if(!days.has(r.d))days.set(r.d,[]);days.get(r.d).push(r)}
+ function apply(delta,d){left+=delta;if(left< -1e-8){short-=left;gaps.push({d,missing:-left})}left=Math.max(0,left)}
+ for(let [d,day] of days){
+  let moves=day.filter(r=>r.k!==8)
+  // A full-tank entry is a real-world calibration point. Process that day's
+  // records in entry order so later trips still reduce the newly-full tank.
+  if(moves.some(r=>r.fullTank)){
+   for(let r of moves.slice().sort((a,b)=>a.id-b.id)){
+    if(r.fullTank){let before=left+r.bought;r.calibrationDelta=round(v.tank-before);left=v.tank;calibrations.push({d,delta:r.calibrationDelta,id:r.id})}
+    else apply(r.bought-r.used,d)
+   }
+  }else if(moves.every(r=>Number.isFinite(clockValue(r)))){
+   let timed=new Map();for(let r of moves){let t=clockValue(r);timed.set(t,(timed.get(t)||0)+r.bought-r.used)}
+   for(let t of [...timed.keys()].sort((a,b)=>a-b))apply(timed.get(t),d)
+  }else apply(sum(moves,r=>r.bought)-sum(moves,r=>r.used),d)
+  for(let r of day.filter(r=>r.k===8).sort((a,b)=>a.id-b.id)){r.delta=r.a-left;left=r.a}
+ }
+ return {left,short,gaps,mpg:mileage(v,i),calibrations}
 }
 function account(c,a,end){
 const cents=x=>Math.round(x*100),money=x=>x/100
@@ -155,13 +156,16 @@ for(let r of db.rows)if(r.k===3&&JSON.stringify(updated.get(r.id))!==JSON.string
 return {...data,versions,priorPayments}
 }
 function save(data,restore=false){try{if(!restore)data=preserve(data);if(blocked)throw Error();localStorage.setItem(key,JSON.stringify(data));db=data;return true}catch{alert('Unable to save. Check browser storage and export a backup before leaving.');return false}}
-function commit(data,msg='Saved'){if(!save(data,msg==="Backup restored"))return;$('sheet').close();render();$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,2000)}
+function commit(data,msg='Saved'){let before=report(current()).vehicles.map((v,i)=>v.left/(db.v[i].tank||1));if(!save(data,msg==="Backup restored"))return;let after=report(current()).vehicles,alerts=[];after.forEach((v,i)=>{let pct=v.left/(db.v[i].tank||1);if(pct>.25){db.fuelWarned=db.fuelWarned||[];db.fuelWarned[i]=false}else if(before[i]>.25&&pct<=.25&&!(db.fuelWarned||[])[i]){alerts.push(db.v[i].name+' is below 25% fuel. Estimated range: '+km(v.left*v.mpg));db.fuelWarned=db.fuelWarned||[];db.fuelWarned[i]=true}});if(alerts.length)save(db);$('sheet').close();render();if(alerts.length)setTimeout(()=>alert('Low fuel warning\n\n'+alerts.join('\n')),50);$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,2000)}
 function toggle(){save({...db,dark:!db.dark});render()}
 const grid=(...a)=>'<div class="grid">'+a.map(([l,x])=>`<div><small>${l}</small><b>${x}</b></div>`).join('')+'</div>',btn=(l,f,c='soft')=>`<button class="${c}" onclick="${f}">${l}</button>`,bar=(a,b)=>`<div class="bar"><i style="width:${100*a/(b||1)}%"></i><i style="width:${100*Math.max(0,b-a)/(b||1)}%"></i></div>`,badge=i=>`<span class="badge">${icon(i)}</span>`,heading=(i,t,s)=>`<div class="row">${badge(i)}<div class="grow"><h3>${esc(t)}</h3><small>${s}</small></div></div>`
 function summary(s){return `<section class="hero">${scene}<div><small>Distance travelled</small><div class="big">${num(s.total)} <span>km</span></div><div class="split"><span class="mint">● Official ${num(s.official)}</span><span class="gold">● Personal ${num(s.personal)}</span></div></div>${grid(['Petrol purchased',rs(s.petrol)+' · '+lit(s.bought)],['Fuel used',lit(s.used)],['Card spending',rs(s.spend)],['Travel benefit',rs(s.net)])}</section>`}
 function ledger(s){return '<section>'+heading(7,'Company reimbursement','Pending includes previous months')+grid(['Earned',rs(s.earned)],['Received',rs(s.received)],['Pending',rs(s.pending)],['Running cost',rs(s.cost)],['XUV out of pocket',rs(s.pocket)],['Official surplus',rs(s.earned-sum(s.rows,r=>r.office?r.cost:0))])+'<p>Travel benefit deducts all running costs. Official surplus deducts official costs only.</p></section>'}
-function vehicle(s,i,f=false){let v=db.v[i];return '<section>'+heading(i===2?9:10,v.name,esc(v.type)+' · '+km(s.total))+(s.left<1?'<p class="danger">Low fuel · '+lit(s.left)+' remaining</p>':'')+(s.gaps.length?'<details><summary>Historical fuel discrepancy · '+lit(s.short)+'</summary>'+s.gaps.map(g=>'<p>'+fmt(g.d)+' · '+lit(g.missing)+' unaccounted for</p>').join('')+'</details>':'')
-+(f?grid(['Remaining',lit(s.left)],['Fuel value',rs(s.left*db.price)],['Estimated range',km(s.left*s.mpg)],['Used',lit(s.used)],['Purchased',lit(s.bought)],['Petrol spend',rs(s.petrol)]):bar(s.official,s.total)+grid(['Official',km(s.official)],['Personal',km(s.personal)],['Fuel used',lit(s.used)],['Remaining',lit(s.left)],['Range',km(s.left*s.mpg)],['Petrol spend',rs(s.petrol)],['Running cost',rs(s.cost)],[i===2?'Allowances':'Earned',rs(s.earned)],[i===2?'Out of pocket':'Net benefit',rs(i===2?s.pocket:s.net)]))+'</section>'}
+function vehicle(s,i,f=false){let v=db.v[i],pct=v.tank?Math.max(0,Math.min(100,100*s.left/v.tank)):0,low=pct<=25;return '<section>'+heading(i===2?9:10,v.name,esc(v.type)+' · '+km(s.total))+
+`<div class="row" style="margin-top:13px"><div class="grow"><small>Fuel remaining</small><h2 style="margin:2px 0">${lit(s.left)} <small>/ ${lit(v.tank)}</small></h2></div><b class="${low?'danger':'pill'}">${num(pct)}%</b></div><div class="bar" style="height:13px"><i style="width:${pct}%;background:${low?'#d97757':'#27c7a4'}"></i></div><div class="row"><small>Estimated range</small><b>${km(s.left*s.mpg)}</b></div><small>Full-tank range · ${range(v.tank,v)}</small>`+
+(low?'<p class="danger">Low fuel · below 25% · consider refuelling.</p>':'')+(s.gaps.length?'<details><summary>Historical fuel discrepancy · '+lit(s.short)+'</summary>'+s.gaps.map(g=>'<p>'+fmt(g.d)+' · '+lit(g.missing)+' unaccounted for</p>').join('')+'</details>':'')+
+(f?grid(['Fuel value',rs(s.left*db.price)],['Used',lit(s.used)],['Purchased',lit(s.bought)],['Petrol spend',rs(s.petrol)]):bar(s.official,s.total)+grid(['Official',km(s.official)],['Personal',km(s.personal)],['Fuel used',lit(s.used)],['Petrol spend',rs(s.petrol)],['Running cost',rs(s.cost)],[i===2?'Allowances':'Earned',rs(s.earned)],[i===2?'Out of pocket':'Net benefit',rs(i===2?s.pocket:s.net)]))+
+(f?btn('＋ Full tank','fullTank('+i+')','wide primary'):'')+'</section>'}
 function card(c,i,full=false){
 let prior=(db.priorPayments||[]).filter(p=>p.i===i&&p.d<=(page===4?month+'-31':today()))
 let past=(db.versions||[]).filter(b=>b.i===i&&b.st<=c.last)
@@ -175,7 +179,7 @@ return '<section>'+heading(3,db.c[i].name,'Due '+fmt(c.due)+' · '+(c.days<0?-c.
 '<h2>Payments made</h2>'+grid(['This month',rs(c.paid)],['Overall',rs(c.paidAll)])+'<details '+(full?'open':'')+'><summary>Payment history ('+c.payments.length+')</summary>'+historyList(c.payments)+(prior.length?'<h3>Prior payment versions · excluded from totals</h3>'+prior.map(p=>'<p>'+fmt(p.d)+' · '+rs(p.a)+' · '+esc(p.source||'')+' '+esc(p.note||'')+' · '+(p.deleted?'Deleted ':'Edited ')+fmt(p.saved)+'</p>').join(''):'')+'</details>'+
 (full||page===4?'':btn('View card →','go(3,'+i+')','wide soft'))+'</section>'
 }
-function historyList(rows,open=false){return rows.map(r=>`<button class="entry" onclick="edit(${r.id})">${badge(icons[r.k])}<span class="grow">${r.k===0?(r.office?'Official':'Personal')+(r.visit?' · Factory':''):kinds[r.k]} ${r.k===4?'':'· '+esc((isFuel(r)?db.v:db.c)[r.i].name)}<small>${fmt(r.d)} ${esc(r.note||'')} ${esc(r.source||'')}</small>${r.office?'<small>'+(r.i===2?esc(r.visit||'No visit'):'Company-Approved KM · '+km(approvedKm(r)))+' · Earned '+rs(r.earned)+'</small>':''}</span><span>${r.k===0?km(r.dist):r.k===8?lit(r.a):rs(open?r.rem:r.a)}<small>${r.k===0?rs(r.cost):r.k===1?lit(r.bought):r.k===8?'Δ '+lit(r.delta):r.k===3&&r.extra?(r.advance?'Advance ':'Held ')+rs(r.extra):r.k===3&&r.advance?'Advance enabled':''}</small></span>›</button>`).join('')||'<p>No entries yet.</p>'}
+function historyList(rows,open=false){return rows.map(r=>`<button class="entry" onclick="edit(${r.id})">${badge(icons[r.k])}<span class="grow">${r.k===0?(r.office?'Official':'Personal')+(r.visit?' · Factory':''):r.fullTank?'Full tank':kinds[r.k]} ${r.k===4?'':'· '+esc((isFuel(r)?db.v:db.c)[r.i].name)}<small>${fmt(r.d)} ${esc(r.note||'')} ${esc(r.source||'')}</small>${r.office?'<small>'+(r.i===2?esc(r.visit||'No visit'):'Company-Approved KM · '+km(approvedKm(r)))+' · Earned '+rs(r.earned)+'</small>':''}</span><span>${r.k===0?km(r.dist):r.k===8?lit(r.a):rs(open?r.rem:r.a)}<small>${r.fullTank?'Auto-cut · calibration Δ '+lit(r.calibrationDelta||0):r.k===0?rs(r.cost):r.k===1?lit(r.bought):r.k===8?'Δ '+lit(r.delta):r.k===3&&r.extra?(r.advance?'Advance ':'Held ')+rs(r.extra):r.k===3&&r.advance?'Advance enabled':''}</small></span>›</button>`).join('')||'<p>No entries yet.</p>'}
 function go(p,d=-1){page=p;detail=d;render();scrollTo(0,0)}
 let filter=0
 function render(){
@@ -205,6 +209,13 @@ if(submit)$('form').onsubmit=e=>{e.preventDefault();submit(Object.fromEntries(ne
 if(!d.open)d.showModal();d.scrollTop=0
 }
 const field=(n,l,v='',t='number',req=true,attrs='')=>`<label>${l}<input id="${n}" name="${n}" type="${t}" value="${esc(v)}" ${req?'required':''} ${t==='number'?'inputmode="decimal" min="0" step="0.01" max="999999999"':''} ${attrs}></label>`,txt=(n,l,v='',req=false)=>field(n,l,v,'text',req,'maxlength="160"'),pair=(a,b)=>'<div class="pair">'+a+b+'</div>',select=(n,l,a,i)=>`<label>${l}<select id="${n}" name="${n}">${a.map((x,j)=>'<option value="'+j+'" '+(i==j?'selected':'')+'>'+esc(x.name||x)+'</option>').join('')}</select></label>`
+function fullTank(i){
+ modal('Full tank · '+esc(db.v[i].name),field('amount','Amount paid (₹)','')+'<p>Use this only when the pump stopped at automatic cut-off. Today is recorded automatically. The app records the purchase, then calibrates this vehicle to its configured tank capacity ('+lit(db.v[i].tank)+').</p>',a=>{
+  let amount=+a.amount;if(!(amount>0))return alert('Enter the amount paid.');
+  let row={k:1,id:Math.max(Date.now(),...db.rows.map(t=>t.id+1)),i,d:today(),a:amount,price:db.price,note:'Full tank · auto-cut',fullTank:true};
+  if(page===4)month=a.day.slice(0,7);commit({...db,last:i,rows:[...db.rows,row]},'Full tank recorded & calibrated')
+ },'Save full tank')
+}
 function correction(r={}){
 modal('Correct fuel remaining',select('veh','Vehicle',db.v,r.i??db.last)+field('amount','Corrected litres',r.a)+field('day','Adjustment date',r.d||today(),'date',true,'max="'+today()+'"')+txt('reason','Reason (optional)',r.note)+'<p>Sets the closing level after all activity on this date. Earlier discrepancies stay visible.</p>'+(r.id?'<button type="button" class="danger wide" onclick="removeRow('+r.id+')">Delete correction</button>':''),a=>{
 let entry={k:8,id:r.id??Math.max(Date.now(),...db.rows.map(t=>t.id+1)),i:+a.veh,d:a.day,a:+a.amount,note:a.reason}
@@ -226,7 +237,7 @@ function read(){
 let j=+$('i')?.value||0,x={k,i:j,d:$('d').value,note:$('note').value.trim()},z=r.i===j?r:null,w=db.v[j]
 if(trip){let office=$('office').value==='0',dist=+$('dist').value
 Object.assign(x,{office,dist,approved:office&&j!==2?($('approved').value===''?dist:+$('approved').value):0,visit:j===2&&office&&$('visit').checked?$('reference').value.trim()||x.d+'-1':'',cost:z?.cost??w.cost,rate:z?.rate??w.rate,mpg:z?tripMileage(z,w):mileage(w,j),inventoryFixed:true})}
-else{x.a=+$('a').value;if(k===1)Object.assign(x,{price:r.price??db.price,odo:$('odo').value});if(k===3)x.source=$('source').value.trim()}
+else{x.a=+$('a').value;if(k===1)Object.assign(x,{price:r.price??db.price,odo:$('odo').value,...(r.fullTank?{fullTank:true}:{})});if(k===3)x.source=$('source').value.trim()}
 if(v){if($('when').value)x.time=$('when').value;else if(r.timestamp)x.timestamp=r.timestamp}
 if(k===3)x.advance=$('advance').checked
 if(k===5||k===7)x.target=+$('target').value||0
@@ -268,18 +279,18 @@ $('result').innerHTML=lit(l)+' · '+range(l,v)+'<br>After journey · '+lit(Math.
 $('sheet').querySelectorAll('input,select').forEach(el=>el.oninput=update);update()}
 function opening(){modal('Opening fuel','<p>Set fuel before the first logged trip or purchase. Changing it recalculates all months. For a gauge estimate, enter tank capacity and percentage.</p>'+db.v.map((v,i)=>'<h3>'+esc(v.name)+'</h3>'+pair(select('u'+i,'Unit',['Litres','Gauge %'],0),field('l'+i,'Opening amount',round(v.start)))+field('t'+i,'Tank capacity (L)',v.tank)).join(''),a=>{
 let v=db.v.map((w,i)=>{let tank=+a['t'+i],n=+a['l'+i];return {...w,tank,start:+a['u'+i]?(!tank||n>100?-1:tank*n/100):n===round(w.start)?w.start:n}})
-if(v.some(w=>w.start<0||w.tank&&w.start>w.tank))return alert('Check tank capacity and gauge percentage.')
+if(v.some(w=>w.start<0||!w.tank||w.tank<=0||w.start>w.tank))return alert('Check tank capacity and gauge percentage.')
 commit({...db,v})})}
 function setup(){modal('Settings',btn('Petrol · '+rs(db.price)+'/L','priceEdit()','wide soft')+btn('Opening fuel levels','opening()','wide soft')+'<h2>Vehicles</h2>'+db.v.map((v,i)=>btn(esc(v.name)+' ›','config('+i+',true)','entry')).join('')+'<h2>Billing cycles</h2>'+db.c.map((c,i)=>btn(esc(c.name)+' · Day '+c.day+' ›','config('+i+',false)','entry')).join('')+'<h2>Data & recovery</h2><p>Data stays in this browser. Clearing storage, moving the file or changing its origin can hide or erase records. Export regular JSON backups.</p>'+btn('Export JSON backup','backup()','wide soft')+btn('Restore JSON',"$(&quot;restore&quot;).click()",'wide soft')+btn('How to use','guide()','wide soft'))}
 function priceEdit(){modal('Petrol rate',field('price','₹ per litre',db.price)+'<p>Applies to new purchases and inventory values. Running costs are edited separately under Vehicles.</p>',a=>{if(+a.price)commit({...db,price:+a.price});else alert('Enter a positive price.')})}
 function config(i,v){let key=v?'v':'c',w=db[key][i]
-modal(v?'Vehicle':'Billing cycle',txt('name','Name',w.name,true)+(v?txt('type','Type',w.type,true)+(i===2?field('lo','Mileage (km/L)',w.lo):pair(field('lo','Low km/L',w.lo),field('hi','High km/L',w.hi)))+(i===2?'':field('inventory','Fuel inventory mileage (km/L)',mileage(w,i)))+pair(field('cost','Cost ₹/km',w.cost),field('rate',i===2?'₹ per visit':'Official ₹/km',w.rate))+(i===2?field('round','Round trip (km)',w.round)+btn('Use petrol rate ÷ mileage',"$(&quot;cost&quot;).value=round(db.price/+$(&quot;lo&quot;).value)"):'')+'<p>New trips use the inventory mileage. Low and high estimates are for the range calculator. Existing trips retain their original rates.</p>':pair(field('day','Statement day',w.day),field('delay','Days until due',w.delay))+'<p>Changes recalculate all cycles. Statement day includes that day’s purchases. Short months use the last day.</p>'),a=>{
+modal(v?'Vehicle':'Billing cycle',txt('name','Name',w.name,true)+(v?txt('type','Type',w.type,true)+(i===2?field('lo','Mileage (km/L)',w.lo):pair(field('lo','Low km/L',w.lo),field('hi','High km/L',w.hi)))+field('tank','Tank capacity (L)',w.tank||[5.3,12,42][i])+(i===2?'':field('inventory','Fuel inventory mileage (km/L)',mileage(w,i)))+pair(field('cost','Cost ₹/km',w.cost),field('rate',i===2?'₹ per visit':'Official ₹/km',w.rate))+(i===2?field('round','Round trip (km)',w.round)+btn('Use petrol rate ÷ mileage',"$(&quot;cost&quot;).value=round(db.price/+$(&quot;lo&quot;).value)"):'')+'<p>New trips use the inventory mileage. Low and high estimates are for the range calculator. Existing trips retain their original rates.</p>':pair(field('day','Statement day',w.day),field('delay','Days until due',w.delay))+'<p>Changes recalculate all cycles. Statement day includes that day’s purchases. Short months use the last day.</p>'),a=>{
 let x={...w};for(let n in a)x[n]=['name','type'].includes(n)?a[n].trim():+a[n]
 if(v&&i===2)x.inventory=x.hi=x.lo
-if(!x.name||(v?(!x.type||!x.inventory||!x.lo||x.lo>x.hi||!x.round):(!Number.isInteger(x.day)||!Number.isInteger(x.delay)||x.day<1||x.day>31||x.delay>365)))return alert('Check values. Use valid mileage or a statement day from 1–31 and 0–365 whole days.')
+if(!x.name||(v?(!x.type||!x.inventory||!x.lo||x.lo>x.hi||!x.round||!x.tank||x.tank<=0):(!Number.isInteger(x.day)||!Number.isInteger(x.delay)||x.day<1||x.day>31||x.delay>365)))return alert('Check values. Use valid mileage or a statement day from 1–31 and 0–365 whole days.')
 commit({...db,[key]:db[key].map((t,j)=>j===i?x:t)})})
 $('form').querySelectorAll('.soft').forEach(b=>b.type='button')}
-function guide(){modal('How to use','<p>Open the saved index.html in Android Chrome. Keep the same file location and browser profile. Set opening fuel in Fuel.</p><p>Home → Add trip. Choose a vehicle, enter actual km and select Official or Personal. For official two-wheeler trips, enter Company-Approved KM separately or leave it blank to use actual km. Fuel and running cost always use actual km. For a factory visit, use one unique reference per visit.</p><p>Add fuel with the amount paid. Set the petrol rate in Settings before buying.</p><p>Card spend records a purchase. Pay bill records a settlement with a payment source. Payments apply to the oldest open purchases. Only marked advances carry excess into future purchases. Refunds target the selected purchase first, then newest open charges. Unused refunds become credit. Log a fuel purchase on Cards too if charged there. Fuel and card totals are separate.</p><p>Record reimbursements in Trips. Tap any history row to edit or delete.</p><p>Reports → Close month & reset. Export CSV, back up and confirm. Monthly views follow calendar dates. Archived CSV snapshots stay unchanged after edits.</p><p>Settings → Export JSON regularly. Restore JSON replaces current data after confirmation.</p>')}
+function guide(){modal('How to use','<p>Open the saved index.html in Android Chrome. Keep the same file location and browser profile. Set opening fuel in Fuel.</p><p>Home → Add trip. Choose a vehicle, enter actual km and select Official or Personal. For official two-wheeler trips, enter Company-Approved KM separately or leave it blank to use actual km. Fuel and running cost always use actual km. For a factory visit, use one unique reference per visit.</p><p>Add fuel with the amount paid. Use Full tank only when the pump stops at auto-cut; it records the purchase and calibrates the vehicle inventory to its tank capacity. Set tank capacities and inventory mileage under Settings → Vehicles. The low-fuel indicator appears at 25% or below.</p><p>Card spend records a purchase. Pay bill records a settlement with a payment source. Payments apply to the oldest open purchases. Only marked advances carry excess into future purchases. Refunds target the selected purchase first, then newest open charges. Unused refunds become credit. Log a fuel purchase on Cards too if charged there. Fuel and card totals are separate.</p><p>Record reimbursements in Trips. Tap any history row to edit or delete.</p><p>Reports → Close month & reset. Export CSV, back up and confirm. Monthly views follow calendar dates. Archived CSV snapshots stay unchanged after edits.</p><p>Settings → Export JSON regularly. Restore JSON replaces current data after confirmation.</p>')}
 function change(n){month=next(month,n);go(4)}
 function pickMonth(){modal('Monthly report',field('pick','Month',page===4?month:current(),'month',true,'max="'+next(current())+'"'),a=>{month=a.pick;$('sheet').close();go(4)},'View report')}
 function download(name,data,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
@@ -303,10 +314,10 @@ if(!Number.isSafeInteger(r.id)||ids.has(r.id)||!idx(r.k,9)||!idx(r.i,isFuel(r)?3
 ids.add(r.id);if(r.k===0&&r.visit)visits.add(r.visit.toLowerCase())
 }
 if(a.priorPayments!=null&&(!Array.isArray(a.priorPayments)||a.priorPayments.some(p=>!idx(p.i,4)||!n(p.a)||![p.d,p.saved].every(t=>str(t)&&iso(date(t))===t))))throw Error()
-if(a.v.some(v=>v.inventory!=null&&(!n(v.inventory)||!v.inventory))||a.rows.some(r=>r.advance!=null&&typeof r.advance!=='boolean')||a.versions!=null&&(!Array.isArray(a.versions)||a.versions.some(b=>!idx(b.i,4)||!n(b.amount)||!n(b.credit)||![b.st,b.due,b.saved].every(t=>str(t)&&iso(date(t))===t))))throw Error()
+if(a.rows.some(r=>r.fullTank!=null&&typeof r.fullTank!=='boolean')||a.v.some(v=>v.inventory!=null&&(!n(v.inventory)||!v.inventory))||a.rows.some(r=>r.advance!=null&&typeof r.advance!=='boolean')||a.versions!=null&&(!Array.isArray(a.versions)||a.versions.some(b=>!idx(b.i,4)||!n(b.amount)||!n(b.credit)||![b.st,b.due,b.saved].every(t=>str(t)&&iso(date(t))===t))))throw Error()
 return a}
 $('restore').onchange=async e=>{let file=e.target.files[0];if(!file)return;e.target.value=''
-try{let data=parseBackup(await file.text());if(confirm('Replace all current data with '+data.rows.length+' backed-up entries? Export your existing JSON first if needed.')){page=0;filter=0;detail=-1;month=current();commit(data,'Backup restored')}}catch{alert('Invalid Drive & Spend backup. Check the file.')}}
+try{let data=parseBackup(await file.text());data.v.forEach((v,i)=>{if(!v.tank)v.tank=[5.3,12,42][i]});if(confirm('Replace all current data with '+data.rows.length+' backed-up entries? Export your existing JSON first if needed.')){page=0;filter=0;detail=-1;month=current();commit(data,'Backup restored')}}catch{alert('Invalid Drive & Spend backup. Check the file.')}}
 render()
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
